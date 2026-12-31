@@ -205,7 +205,9 @@ ORGANISMS_SUPPORTED <- c(9606L, 10090L, 10116L)
 #'     resources allowing "academic" use is returned by OmniPath. If you use
 #'     the data for work in a company, you can provide "commercial" or
 #'     "for-profit", which will restrict the data to those records which are
-#'     supported by resources that allow for-profit use.
+#'     supported by resources that allow for-profit use. The web service also
+#'     removes the references, evidences, directions and effect signs that come
+#'     only from other resources.
 #' @param password Character: password for the OmniPath web service. You can
 #'     provide a special password here which enables the use of `license =
 #'     "ignore"` option, completely bypassing the license filter.
@@ -218,7 +220,8 @@ ORGANISMS_SUPPORTED <- c(9606L, 10090L, 10116L)
 #'     provide a lot of extra details about interactions.
 #' @param strict_evidences Logical: reconstruct the "sources" and "references"
 #'     columns of interaction data frames based on the "evidences" column,
-#'     strictly filtering them to the queried datasets and resources. Without
+#'     strictly filtering them to the queried datasets and resources, and to
+#'     the resources allowed by the `license` level. Without
 #'     this, the "sources" and "references" fields for each record might
 #'     contain information for datasets and resources other than the queried
 #'     ones, because the downloaded records are a result of a simple filtering
@@ -382,7 +385,8 @@ omnipath_post_download <- function(
             result %<>% only_from(
                 datasets = param$datasets,
                 resources = param$resources,
-                .keep = isTRUE(param$keep_evidences)
+                .keep = isTRUE(param$keep_evidences),
+                license = param$license
             )
         }
 

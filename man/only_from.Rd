@@ -9,7 +9,8 @@ only_from(
   datasets = NULL,
   resources = NULL,
   exclude = NULL,
-  .keep = FALSE
+  .keep = FALSE,
+  license = NULL
 )
 }
 \arguments{
@@ -25,6 +26,13 @@ from these resources will be used.}
 \item{exclude}{Character vector of resource names to be excluded.}
 
 \item{.keep}{Logical: keep the "evidences" column.}
+
+\item{license}{Character: license level, either "academic" or "commercial"
+(or their synonyms: "nonprofit", "non_profit", "forprofit",
+"for_profit"). Only evidences from resources that allow this kind of use
+will be used. By default the \code{omnipathr.license}
+option is used, which is "academic" unless you changed it. Use "ignore"
+to disable the license filter.}
 }
 \value{
 A copy of the interaction data frame restricted to the given
@@ -44,6 +52,13 @@ column preserves all the details about interaction provenances. In cases
 when you want to use a faithful copy of a certain resource or dataset, this
 function will help you do so. Still, in most of the applications the best is
 to use the interaction data as it is returned by the web service.
+
+The license filter also removes all information that comes only from
+resources not available on the requested license level: not only the names
+and references of these resources, but also the directions and effect signs.
+Composite resources, such as CollecTRI and DoRothEA, are kept only if at
+least one of their components with suitable license supports the same
+direction and sign.
 
 \strong{Note:} This function is automatically applied if the
 `strict_evidences` argument is passed to any function querying interactions

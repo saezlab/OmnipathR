@@ -43,7 +43,9 @@ resources for each record will be added to the result.}
 resources allowing "academic" use is returned by OmniPath. If you use
 the data for work in a company, you can provide "commercial" or
 "for-profit", which will restrict the data to those records which are
-supported by resources that allow for-profit use.}
+supported by resources that allow for-profit use. The web service also
+removes the references, evidences, directions and effect signs that come
+only from other resources.}
     \item{\code{password}}{Character: password for the OmniPath web service. You can
 provide a special password here which enables the use of `license =
 "ignore"` option, completely bypassing the license filter.}
@@ -52,7 +54,8 @@ The data will be filtered after download to remove records of the
 excluded datasets and resources.}
     \item{\code{strict_evidences}}{Logical: reconstruct the "sources" and "references"
 columns of interaction data frames based on the "evidences" column,
-strictly filtering them to the queried datasets and resources. Without
+strictly filtering them to the queried datasets and resources, and to
+the resources allowed by the `license` level. Without
 this, the "sources" and "references" fields for each record might
 contain information for datasets and resources other than the queried
 ones, because the downloaded records are a result of a simple filtering

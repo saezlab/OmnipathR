@@ -4,7 +4,14 @@
 \alias{filter_evidences}
 \title{Filter evidences by dataset, resource and license}
 \usage{
-filter_evidences(data, ..., datasets = NULL, resources = NULL, exclude = NULL)
+filter_evidences(
+  data,
+  ...,
+  datasets = NULL,
+  resources = NULL,
+  exclude = NULL,
+  license = NULL
+)
 }
 \arguments{
 \item{data}{An interaction data frame with some columns containing evidences
@@ -19,6 +26,11 @@ and "undirected" are filtered, if present.}
 \item{resources}{A character vector of resource names.}
 
 \item{exclude}{Character vector of resource names to be excluded.}
+
+\item{license}{Character: license level, either "academic" or "commercial"
+(or their synonyms: "nonprofit", "non_profit", "forprofit",
+"for_profit"). Only evidences from resources that allow this kind of use
+will be used. By default no license filter is applied.}
 }
 \value{
 The input data frame with the evidences in the selected columns

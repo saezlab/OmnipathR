@@ -1,5 +1,15 @@
 # OmnipathR v4.3.1
 
+## Changes
+
++ `strict_evidences = TRUE` and `only_from` apply the license filter: only
+  evidences from resources allowed by the `license` argument (or the
+  `omnipathr.license` option) are used to build the sources, references,
+  directions and effect signs. It is not necessary any more to pass a list of
+  resources for this. Before, they ignored the license. `only_from(license =
+  "ignore")` gives the previous behaviour
++ `filter_evidences` has a new `license` argument
+
 ## Bug fixes
 
 + `find_all_paths` does not use the deprecated `purrr::cross2`

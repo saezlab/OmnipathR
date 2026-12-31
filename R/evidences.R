@@ -158,6 +158,10 @@ unnest_evidences <- function(data, longer = FALSE, .keep = FALSE) {
 #' @param datasets A character vector of dataset names.
 #' @param resources A character vector of resource names.
 #' @param exclude Character vector of resource names to be excluded.
+#' @param license Character: license level, either "academic" or "commercial"
+#'     (or their synonyms: "nonprofit", "non_profit", "forprofit",
+#'     "for_profit"). Only evidences from resources that allow this kind of use
+#'     will be used. By default no license filter is applied.
 #'
 #' @return The input data frame with the evidences in the selected columns
 #'    filtered.
@@ -198,7 +202,8 @@ filter_evidences <- function(
         ...,
         datasets = NULL,
         resources = NULL,
-        exclude = NULL
+        exclude = NULL,
+        license = NULL
     ) {
 
     # NSE vs. R CMD check workaround
@@ -217,18 +222,21 @@ filter_evidences <- function(
     log_trace(
         paste0(
             'Filtering evidence columns: %s; to datasets: %s; ',
-            'and resources: %s; excluding resources: %s'
+            'and resources: %s; excluding resources: %s; license: %s'
         ),
         paste(columns, collapse = ', '),
         paste(if_null(datasets, 'any'), collapse = ', '),
         paste(if_null(resources, 'any'), collapse = ', '),
-        paste(if_null(exclude, 'none'), collapse = ', ')
+        paste(if_null(exclude, 'none'), collapse = ', '),
+        if_null(license, 'any')
     )
+
+    enabled <- license_enables(license)
 
     data %>%
     mutate(across(
         all_of(columns),
-        ~filter_evs_lst(.x, datasets, resources, exclude)
+        ~filter_evs_lst(.x, datasets, resources, exclude, enabled)
     ))
 
 }
@@ -239,15 +247,18 @@ filter_evidences <- function(
 #' @param lst A list extracted from the JSON "evidences" column returned by
 #'     OmniPath interactions queries.
 #' @param exclude Character vector of resource names to be excluded.
+#' @param enabled Function deciding which evidences are enabled by their
+#'     license, created by `license_enables`; or `NULL` for no filtering.
 #'
-#' @importFrom magrittr %>% is_in not
+#' @importFrom magrittr %>% is_in not extract
 #' @importFrom purrr map2 keep map
 #' @noRd
 filter_evs_lst <- function(
         lst,
         datasets = NULL,
         resources = NULL,
-        exclude = NULL
+        exclude = NULL,
+        enabled = NULL
     ) {
 
     filter_evs <- function(x) {
@@ -266,7 +277,10 @@ filter_evs_lst <- function(
                      )
                  }
             ),
-            keep(., ~match_evidence(.x, datasets, resources, exclude))
+            # composite resources need all their components for the license
+            # filter, hence it comes first
+            {`if`(is.null(enabled), ., extract(., enabled(.)))} %>%
+            keep(~match_evidence(.x, datasets, resources, exclude))
         )} %>%
         {`if`(length(.) == 0L, NULL, .)}
 
@@ -319,6 +333,12 @@ match_evidence <- function(
 #' @param resources Character: a vector of resource labels. Only evidences
 #'     from these resources will be used.
 #' @param exclude Character vector of resource names to be excluded.
+#' @param license Character: license level, either "academic" or "commercial"
+#'     (or their synonyms: "nonprofit", "non_profit", "forprofit",
+#'     "for_profit"). Only evidences from resources that allow this kind of use
+#'     will be used. By default the \code{omnipathr.license}
+#'     option is used, which is "academic" unless you changed it. Use "ignore"
+#'     to disable the license filter.
 #' @param .keep Logical: keep the "evidences" column.
 #'
 #' @return A copy of the interaction data frame restricted to the given
@@ -336,6 +356,13 @@ match_evidence <- function(
 #' function will help you do so. Still, in most of the applications the best is
 #' to use the interaction data as it is returned by the web service.
 #'
+#' The license filter also removes all information that comes only from
+#' resources not available on the requested license level: not only the names
+#' and references of these resources, but also the directions and effect signs.
+#' Composite resources, such as CollecTRI and DoRothEA, are kept only if at
+#' least one of their components with suitable license supports the same
+#' direction and sign.
+#'
 #' \strong{Note:} This function is automatically applied if the
 #' `strict_evidences` argument is passed to any function querying interactions
 #' (e.g. \code{\link{omnipath-interactions}}).
@@ -346,7 +373,7 @@ match_evidence <- function(
 #' ci <- only_from(ci, datasets = 'collectri')
 #' }
 #'
-#' @importFrom magrittr %>%
+#' @importFrom magrittr %>% %<>%
 #' @importFrom rlang as_function
 #' @importFrom purrr keep
 #' @importFrom dplyr select
@@ -364,10 +391,18 @@ only_from <- function(
         datasets = NULL,
         resources = NULL,
         exclude = NULL,
-        .keep = FALSE
+        .keep = FALSE,
+        license = NULL
     ) {
 
-    if(is.null(datasets) && is.null(resources) && is.null(exclude)) {
+    license %<>% license_level
+
+    if(
+        is.null(datasets) &&
+        is.null(resources) &&
+        is.null(exclude) &&
+        is.null(license)
+    ) {
         return(data)
     }
 
@@ -375,9 +410,13 @@ only_from <- function(
     has_wide <- data %>% has_evidences_wide
 
     log_trace(
-        'Restricting interaction records to datasets: %s; and resources: %s',
+        paste0(
+            'Restricting interaction records to datasets: %s; ',
+            'and resources: %s; license: %s'
+        ),
         paste(if_null(datasets, 'any'), collapse = ', '),
-        paste(if_null(resources, 'any'), collapse = ', ')
+        paste(if_null(resources, 'any'), collapse = ', '),
+        if_null(license, 'any')
     )
 
     data %>%
@@ -385,7 +424,8 @@ only_from <- function(
     filter_evidences(
         datasets = datasets,
         resources = resources,
-        exclude = exclude
+        exclude = exclude,
+        license = license
     ) %>%
     from_evidences(.keep = .keep) %>%
     filter(if_any(EVIDENCES_KEYS, ~not(map_lgl(.x, is.null)))) %>%
