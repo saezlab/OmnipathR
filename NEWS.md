@@ -1,3 +1,9 @@
+# OmnipathR v4.2.1
+
+## Bug fixes
+
++ `find_all_paths` does not use the deprecated `purrr::cross2`
+
 # OmnipathR v4.1.7
 
 ## Bug fixes

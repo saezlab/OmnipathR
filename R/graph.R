@@ -232,7 +232,7 @@ format_graph_edges <- function(df_interact, flag){
 #' @return List of vertex paths, each path is a character or integer vector.
 #'
 #' @importFrom igraph ego vertex_attr vertex_attr_names vcount
-#' @importFrom purrr map cross2 map2 transpose
+#' @importFrom purrr map map2
 #' @importFrom magrittr %>% %<>%
 #' @importFrom progress progress_bar
 #' @importFrom rlang set_names
@@ -312,10 +312,13 @@ find_all_paths <- function(
         fun <- find_all_paths_aux
     }
 
-    paths <- cross2(start, end) %>%
-        transpose() %>%
-        c(fun) %>%
-        do.call(map2, .) %>%
+    # all combinations of the start and end vertices
+    paths <-
+        map2(
+            start %>% unname %>% rep(times = length(end)),
+            end %>% unname %>% rep(each = length(start)),
+            fun
+        ) %>%
         unlist(recursive = FALSE)
 
     if(!is.null(attr)){
