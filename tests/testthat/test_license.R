@@ -25,7 +25,9 @@ ev <- function(resource, via = NULL, refs = list()) {
 
 enabled <- function(evs, license) {
 
-    OmnipathR:::license_enables(license, metadata)(evs)
+    result <- OmnipathR:::license_enables(license, metadata)(evs)
+    evs %in% result
+
 
 }
 
@@ -45,7 +47,10 @@ test_that('Evidences are filtered by license level', {
         enabled(evs, 'academic'),
         c(TRUE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE, TRUE)
     )
-    expect_identical(enabled(list(), 'commercial'), logical())
+    expect_identical(
+        OmnipathR:::license_enables('commercial', metadata)(list()),
+        list()
+    )
     expect_null(OmnipathR:::license_enables(NULL, metadata))
 
 })
@@ -59,6 +64,38 @@ test_that('Composite resources need a component with suitable license', {
     expect_identical(enabled(only_aca, 'commercial'), c(FALSE, FALSE))
     expect_identical(enabled(only_aca, 'academic'), c(TRUE, TRUE))
     expect_identical(enabled(both, 'commercial'), c(TRUE, FALSE, TRUE))
+
+})
+
+
+test_that('Attributes of disabled components are removed', {
+
+    evs <- list(ev('Com', 'Cpx'))
+    evs[[1L]]$attrs <- list(
+        evidence = list(Aca = list(e = 1L), Com = list(e = 2L), other = 3L),
+        listed = list(list(Aca = 1L, Com = 2L), 'x'),
+        missing = NULL,
+        plain = 'y'
+    )
+
+    metadata$Sec_Cpx <- purpose('academic')
+    evs[[1L]]$attrs$evidence$Sec <- list(e = 4L)
+
+    result <- OmnipathR:::license_enables('commercial', metadata)(evs)
+
+    expect_identical(
+        result[[1L]]$attrs,
+        list(
+            evidence = list(Com = list(e = 2L), other = 3L),
+            listed = list(list(Com = 2L), 'x'),
+            missing = NULL,
+            plain = 'y'
+        )
+    )
+    expect_identical(
+        OmnipathR:::license_enables('academic', metadata)(evs),
+        evs
+    )
 
 })
 

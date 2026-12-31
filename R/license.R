@@ -81,11 +81,14 @@ license_level <- function(license = NULL) {
 #'     service.
 #'
 #' @return `NULL` if no filtering is needed. Otherwise a function that takes a
-#'     list of evidences of the same direction and sign, and returns a logical
-#'     vector.
+#'     list of evidences of the same direction and sign, and returns the ones
+#'     enabled. Attributes of composite resources might contain the attributes
+#'     of their components, as lists with the resource names as names; the
+#'     disabled resources are removed from these too.
 #'
 #' @importFrom magrittr %>% extract
 #' @importFrom purrr map map_chr map_lgl
+#' @importFrom rlang set_names
 #' @noRd
 license_enables <- function(license, metadata = resources_metadata()) {
 
@@ -127,10 +130,34 @@ license_enables <- function(license, metadata = resources_metadata()) {
 
     }
 
+    # Secondary resources, e.g. "GEREDB_CollecTRI", are mentioned in the
+    # attributes by the name of the primary resource. Names without known
+    # license are kept, these might not be resources at all.
+    not_allowed <- function(p) names(p)[!p %in% c(allowed, 'composite')]
+    primary <- purposes %>% set_names(sub('_.*$', '', names(.)))
+    disabled <-
+        not_allowed(primary) %>%
+        setdiff(names(purposes)) %>%
+        union(not_allowed(purposes))
+
+    clean_attr <- function(value) {
+
+        if(!is.list(value)) {
+            return(value)
+        }
+
+        if(is.null(names(value))) {
+            return(map(value, clean_attr))
+        }
+
+        value[!names(value) %in% disabled]
+
+    }
+
     function(evs) {
 
         if(length(evs) == 0L) {
-            return(logical())
+            return(evs)
         }
 
         ev_purposes <- map_chr(evs, ~lookup(resource_name(.x)))
@@ -138,8 +165,19 @@ license_enables <- function(license, metadata = resources_metadata()) {
         composite <- ev_purposes %in% 'composite'
         components_of <- evs[enabled] %>% map(~.x$via) %>% unlist
 
-        enabled |
-        (composite & map_lgl(evs, ~.x$resource %in% components_of))
+        evs %>%
+        extract(
+            enabled |
+            (composite & map_lgl(., ~.x$resource %in% components_of))
+        ) %>%
+        map(
+            function(ev) {
+                if(any(map_lgl(ev$attrs, is.list))) {
+                    ev$attrs %<>% map(clean_attr)
+                }
+                ev
+            }
+        )
 
     }
 

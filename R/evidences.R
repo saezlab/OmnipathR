@@ -247,10 +247,10 @@ filter_evidences <- function(
 #' @param lst A list extracted from the JSON "evidences" column returned by
 #'     OmniPath interactions queries.
 #' @param exclude Character vector of resource names to be excluded.
-#' @param enabled Function deciding which evidences are enabled by their
-#'     license, created by `license_enables`; or `NULL` for no filtering.
+#' @param enabled Function selecting the evidences enabled by their license,
+#'     created by `license_enables`; or `NULL` for no filtering.
 #'
-#' @importFrom magrittr %>% is_in not extract
+#' @importFrom magrittr %>% is_in not
 #' @importFrom purrr map2 keep map
 #' @noRd
 filter_evs_lst <- function(
@@ -279,7 +279,7 @@ filter_evs_lst <- function(
             ),
             # composite resources need all their components for the license
             # filter, hence it comes first
-            {`if`(is.null(enabled), ., extract(., enabled(.)))} %>%
+            {`if`(is.null(enabled), ., enabled(.))} %>%
             keep(~match_evidence(.x, datasets, resources, exclude))
         )} %>%
         {`if`(length(.) == 0L, NULL, .)}
