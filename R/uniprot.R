@@ -279,7 +279,7 @@ uniprot_organisms <- function() {
     }
 
     generic_downloader(
-        url_key = 'uniprot_organisms',
+        url_key = c('uniprot_organisms', 'uniprot_organisms_expasy'),
         reader = read_uniprot_taxonomy,
         resource = 'UniProt'
     )

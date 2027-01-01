@@ -55,6 +55,10 @@
         "format=tsv&fields=%s&query=organism_id:%d%s"
     ],
     "uniprot_organisms": [
+        "https://ftp.uniprot.org/pub/databases/uniprot/current_release/",
+        "knowledgebase/complete/docs/speclist.txt"
+    ],
+    "uniprot_organisms_expasy": [
         "https://ftp.expasy.org/databases/uniprot/current_release/",
         "knowledgebase/complete/docs/speclist.txt"
     ],
