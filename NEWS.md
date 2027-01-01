@@ -1,8 +1,10 @@
-# OmnipathR v4.2.1
+# OmnipathR v4.2.2
 
 ## Bug fixes
 
 + `find_all_paths` does not use the deprecated `purrr::cross2`
++ `uniprot_organisms` downloads from the UniProt FTP server, the Expasy mirror
+  is used only as a fallback
 
 # OmnipathR v4.1.7
 
